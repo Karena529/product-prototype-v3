@@ -1,0 +1,16 @@
+# 环境变量文件（包含 API Key）
+.env
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 测试文件
+test_*.py
+*_test.py
+
+# 生成的原型文件（测试用）
+test-*.html
+prototype-*.html

@@ -1,0 +1,2241 @@
+<!--
+  PRD + Prototype Viewer Template v3
+
+  Placeholders:
+
+  __VIEWER_TITLE__   - Page title, e.g. "TaskFlow - PRD + Prototype"
+  __PRD_VERSION__    - PRD version, e.g. "v1.0 · 2026-04-21"
+
+  __SECTION_MAP__    - JS object entries:
+                       overview: { click: '[data-page="overview"]' },
+                       tasks:    { click: '[data-page="tasks"]' },
+
+  __SECTION_LABELS__ - JS object entries:
+                       overview: '总览',
+                       tasks:    '任务管理',
+
+  __PRD_CONTENT__    - HTML blocks:
+                       <div class="prd-section active" data-section="KEY">
+                         <div class="prd-indicator"></div>
+                         <h2><span class="sec-num">N</span>Title</h2>
+                         ...
+                       </div>
+
+  __NAV_DOTS__       - Nav dots:
+                       <div class="nav-dot active" data-section="KEY" onclick="navTo('KEY')">
+                         <span class="nav-dot-tip">Label</span>
+                       </div>
+
+  CSS classes for PRD content:
+    .prd-section / .prd-indicator / .sec-num / .prd-table / .prd-callout / .prd-callout.warn
+    .tag-p0 / .tag-p1 / .tag-p2
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>__VIEWER_TITLE__</title>
+  <style>
+    :root {
+      --primary: #6366F1;
+      --primary-hover: #5558E3;
+      --primary-light: #EEF2FF;
+      --gray-50: #FAFAFA;
+      --gray-100: #F9FAFB;
+      --gray-200: #F5F5F7;
+      --gray-300: #F3F4F6;
+      --gray-400: #E5E7EB;
+      --gray-500: #D1D5DB;
+      --gray-600: #9CA3AF;
+      --gray-700: #6B7280;
+      --gray-800: #4B5563;
+      --gray-900: #1F2937;
+      --white: #FFFFFF;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --warning-light: #FEF3C7;
+      --danger: #EF4444;
+      --danger-light: #FEE2E2;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+      --font-mono: 'SF Mono', 'Menlo', 'Consolas', monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 12px;
+      --radius-full: 24px;
+      --topbar-h: 44px;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--gray-900);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== Top Bar ===== */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--gray-900);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      z-index: 100;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .topbar-logo {
+      width: 22px; height: 22px;
+      background: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .topbar-title { color: var(--white); font-size: 13px; font-weight: 600; }
+
+    .topbar-center {
+      flex: 1;
+      max-width: 520px;
+    }
+
+    .url-bar {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .url-bar:focus-within { border-color: var(--primary); }
+
+    .url-prefix {
+      padding: 0 6px 0 10px;
+      font-size: 10px;
+      color: var(--gray-600);
+      white-space: nowrap;
+    }
+
+    .url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--white);
+      font-size: 12px;
+      padding: 5px 4px;
+      font-family: var(--font-mono);
+    }
+
+    .url-input::placeholder { color: rgba(255,255,255,0.25); }
+
+    .url-go {
+      padding: 4px 10px;
+      background: var(--primary);
+      border: none;
+      color: var(--white);
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .url-go:hover { background: var(--primary-hover); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sync-dot-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--gray-500);
+    }
+
+    .sync-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .chip-group {
+      display: flex;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border: none;
+      background: transparent;
+      color: var(--gray-500);
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip.active { background: var(--primary); color: var(--white); }
+
+    .viewport-select {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-sm);
+      color: var(--gray-400);
+      font-size: 10px;
+      padding: 2px 4px;
+      outline: none;
+      font-family: var(--font-mono);
+    }
+
+    .ratio-label {
+      color: var(--gray-600);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* ===== Split ===== */
+    .split {
+      display: flex;
+      height: calc(100vh - var(--topbar-h));
+    }
+
+    /* Left pane */
+    .pane-proto {
+      width: 65%;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      background: #1a1a2e;
+      position: relative;
+    }
+
+    .pane-bar {
+      height: 28px;
+      padding: 0 12px;
+      background: var(--gray-200);
+      border-bottom: 1px solid var(--gray-400);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .pane-bar-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--gray-600);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+
+    .state-badge {
+      font-size: 10px;
+      padding: 1px 8px;
+      border-radius: var(--radius-full);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Scaled iframe container */
+    .proto-viewport {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      background: #111827;
+    }
+
+    .iframe-scaler {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      /* width & transform set by JS */
+    }
+
+    .iframe-scaler iframe {
+      border: none;
+      background: var(--white);
+    }
+
+    /* Placeholder */
+    .proto-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #111827;
+      color: var(--gray-500);
+      gap: 14px;
+      z-index: 2;
+    }
+
+    .proto-placeholder.hidden { display: none; }
+
+    .proto-placeholder h3 { font-size: 14px; color: var(--gray-300); }
+
+    .proto-placeholder p {
+      font-size: 12px;
+      color: var(--gray-500);
+      text-align: center;
+      max-width: 340px;
+      line-height: 1.6;
+    }
+
+    .proto-placeholder code {
+      background: rgba(255,255,255,0.06);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: #a5f3fc;
+    }
+
+    /* Sync flash */
+    .sync-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    .sync-flash.from-prd { background: rgba(99,102,241,0.08); }
+    .sync-flash.from-proto { background: rgba(16,185,129,0.08); }
+    .sync-flash.show { opacity: 1; }
+
+    /* Divider */
+    .divider {
+      width: 5px;
+      background: var(--gray-400);
+      cursor: col-resize;
+      flex-shrink: 0;
+      z-index: 20;
+      transition: background .15s;
+      position: relative;
+    }
+
+    .divider:hover, .divider.dragging { background: var(--primary); }
+
+    .divider::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 3px; height: 28px;
+      border-left: 1px solid rgba(0,0,0,.12);
+      border-right: 1px solid rgba(0,0,0,.12);
+    }
+
+    /* Right pane */
+    .pane-prd {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+    }
+
+    .prd-scroll {
+      flex: 1;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    .prd-scroll::-webkit-scrollbar { width: 5px; }
+    .prd-scroll::-webkit-scrollbar-track { background: transparent; }
+    .prd-scroll::-webkit-scrollbar-thumb { background: var(--gray-500); border-radius: 3px; }
+
+    /* PRD content */
+    .prd-section {
+      padding: 32px 28px;
+      border-bottom: 1px solid var(--gray-400);
+      min-height: 50vh;
+      transition: background .25s;
+      position: relative;
+    }
+
+    .prd-section:last-child { min-height: 65vh; }
+    .prd-section.active { background: #FAFAFF; }
+
+    .prd-indicator {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: transparent;
+      transition: background .25s;
+    }
+
+    .prd-section.active .prd-indicator { background: var(--primary); }
+
+    .prd-section h2 {
+      font-size: 17px; font-weight: 700;
+      margin-bottom: 4px; color: var(--gray-900);
+    }
+
+    .prd-section h3 {
+      font-size: 13px; font-weight: 600;
+      margin: 16px 0 5px; color: var(--gray-800);
+    }
+
+    .prd-section p {
+      font-size: 12.5px; line-height: 1.8;
+      color: var(--gray-800); margin-bottom: 8px;
+    }
+
+    .prd-section ul, .prd-section ol { padding-left: 16px; margin-bottom: 8px; }
+
+    .prd-section li {
+      font-size: 12.5px; line-height: 1.8;
+      color: var(--gray-800); margin-bottom: 2px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center; justify-content: center;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 11px; font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .prd-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 11.5px;
+    }
+
+    .prd-table th {
+      background: var(--gray-200);
+      padding: 7px 10px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--gray-800);
+      border-bottom: 1px solid var(--gray-400);
+    }
+
+    .prd-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--gray-400);
+      color: var(--gray-700);
+    }
+
+    .prd-callout {
+      background: var(--primary-light);
+      border-left: 3px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      margin: 12px 0;
+      font-size: 12px;
+      color: var(--gray-800);
+      line-height: 1.6;
+    }
+
+    .prd-callout.warn {
+      background: var(--warning-light);
+      border-left-color: var(--warning);
+    }
+
+    .tag-p0 { display:inline-block; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:500; background:var(--danger-light); color:var(--danger); }
+    .tag-p1 { display:inline-block; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:500; background:var(--warning-light); color:#D97706; }
+    .tag-p2 { display:inline-block; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:500; background:var(--primary-light); color:var(--primary); }
+
+    /* Nav dots */
+    .nav-dots {
+      position: fixed;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 50;
+    }
+
+    .nav-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--gray-400);
+      cursor: pointer;
+      transition: all .15s;
+      position: relative;
+    }
+
+    .nav-dot:hover { background: var(--gray-600); transform: scale(1.5); }
+    .nav-dot.active { background: var(--primary); transform: scale(1.5); }
+
+    .nav-dot-tip {
+      position: absolute;
+      right: 16px; top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      background: var(--gray-900);
+      color: var(--white);
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s;
+    }
+
+    .nav-dot:hover .nav-dot-tip { opacity: 1; }
+
+    body.dragging { user-select: none; cursor: col-resize; }
+    body.dragging iframe { pointer-events: none; }
+
+    /* ===== Annotation Mode ===== */
+    .anno-toggle {
+      padding: 3px 9px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--gray-500);
+      font-size: 10px;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .anno-toggle:hover { border-color: var(--warning); color: var(--warning); }
+
+    .anno-toggle.active {
+      background: var(--warning);
+      color: var(--gray-900);
+      border-color: var(--warning);
+      font-weight: 600;
+    }
+
+    .anno-count {
+      background: var(--danger);
+      color: var(--white);
+      font-size: 9px;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+
+    .anno-count:empty { display: none; }
+
+    /* Annotation click overlay on iframe */
+    .anno-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      cursor: crosshair;
+      display: none;
+    }
+
+    body.annotating .anno-overlay { display: block; }
+
+    body.annotating .proto-viewport { outline: 2px solid var(--warning); outline-offset: -2px; }
+
+    /* PRD pane also annotatable */
+    body.annotating .prd-scroll { cursor: crosshair; }
+
+    /* PRD annotation markers */
+    .prd-anno-mark {
+      position: absolute;
+      left: 0;
+      width: 28px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 2px;
+      z-index: 5;
+    }
+
+    .prd-anno-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #2563EB;
+      color: var(--white);
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2);
+      cursor: pointer;
+    }
+
+    .prd-highlighted {
+      background: rgba(37, 99, 235, 0.08) !important;
+      border-left: 3px solid #2563EB !important;
+      position: relative;
+    }
+
+    /* Drag selection rectangle */
+    .select-rect {
+      position: absolute;
+      border: 2px dashed var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+      pointer-events: none;
+      z-index: 9;
+      display: none;
+    }
+
+    /* Comment pins */
+    .pin-layer {
+      position: absolute;
+      top: 0; left: 0;
+      transform-origin: top left;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .pin {
+      position: absolute;
+      width: 24px; height: 24px;
+      border-radius: 50% 50% 50% 0;
+      background: var(--danger);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-4px, -24px) rotate(-45deg);
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,.3);
+      transition: transform .15s, background .15s;
+      z-index: 7;
+    }
+
+    .pin span {
+      transform: rotate(45deg);
+    }
+
+    .pin:hover {
+      transform: translate(-4px, -28px) rotate(-45deg) scale(1.15);
+      background: #dc2626;
+    }
+
+    .pin.active-pin {
+      background: var(--primary);
+    }
+
+    /* Area selection highlight (rendered in pin-layer) */
+    .pin-area {
+      position: absolute;
+      border: 2px solid var(--danger);
+      background: rgba(239, 68, 68, 0.06);
+      border-radius: var(--radius-sm);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .pin-area:hover {
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .pin-area .pin-area-num {
+      position: absolute;
+      top: -10px; left: -10px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.3);
+    }
+
+    /* Comment input popover */
+    .comment-input-popover {
+      position: absolute;
+      z-index: 30;
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 8px 32px rgba(0,0,0,.2);
+      padding: 12px;
+      width: 280px;
+      display: none;
+    }
+
+    .comment-input-popover.show { display: block; }
+
+    .comment-input-popover .cip-header {
+      font-size: 11px;
+      color: var(--gray-600);
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      word-break: break-all;
+      line-height: 1.4;
+      max-height: 40px;
+      overflow: hidden;
+    }
+
+    .comment-input-popover textarea {
+      width: 100%;
+      border: 1px solid var(--gray-400);
+      border-radius: var(--radius-md);
+      padding: 8px;
+      font-size: 12px;
+      font-family: var(--font-sans);
+      resize: vertical;
+      min-height: 60px;
+      outline: none;
+    }
+
+    .comment-input-popover textarea:focus { border-color: var(--primary); }
+
+    .cip-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .cip-btn {
+      padding: 4px 14px;
+      border: none;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .cip-btn-primary { background: var(--primary); color: var(--white); }
+    .cip-btn-ghost { background: var(--gray-300); color: var(--gray-700); }
+
+    /* Comment list panel */
+    .comment-panel {
+      position: fixed;
+      top: var(--topbar-h);
+      right: 0;
+      width: 320px;
+      bottom: 0;
+      background: var(--white);
+      border-left: 1px solid var(--gray-400);
+      box-shadow: -4px 0 20px rgba(0,0,0,.08);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform .25s ease;
+    }
+
+    .comment-panel.open { transform: translateX(0); }
+
+    .cp-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--gray-400);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .cp-title { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+
+    .cp-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cp-btn {
+      padding: 4px 10px;
+      border: 1px solid var(--gray-400);
+      border-radius: var(--radius-sm);
+      background: var(--white);
+      font-size: 10px;
+      cursor: pointer;
+      color: var(--gray-700);
+      transition: all .15s;
+    }
+
+    .cp-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .cp-btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+
+    .cp-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .cp-item {
+      padding: 10px 12px;
+      border: 1px solid var(--gray-400);
+      border-radius: var(--radius-lg);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+
+    .cp-item:hover { border-color: var(--primary); }
+    .cp-item.cp-active { border-color: var(--primary); background: var(--primary-light); }
+
+    .cp-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .cp-item-num {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cp-item-num.prd-num { background: #2563EB; }
+    .cp-item-num.empty-num { background: var(--gray-600); }
+
+    .cp-item-btn {
+      width: 18px; height: 18px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--gray-500);
+      transition: all .12s;
+    }
+
+    .cp-item-btn:hover { background: var(--gray-300); color: var(--gray-800); }
+    .cp-item-btn.del:hover { background: var(--danger-light); color: var(--danger); }
+
+    .cp-item-selector {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--gray-600);
+      word-break: break-all;
+      line-height: 1.3;
+      margin-bottom: 6px;
+      max-height: 30px;
+      overflow: hidden;
+    }
+
+    .cp-item-text {
+      font-size: 12px;
+      color: var(--gray-900);
+      line-height: 1.5;
+    }
+
+    .cp-empty {
+      text-align: center;
+      color: var(--gray-500);
+      font-size: 12px;
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+
+    /* Copied toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--gray-900);
+      color: var(--white);
+      padding: 8px 20px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      z-index: 200;
+      opacity: 0;
+      transition: all .25s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="white"><path d="M8 2L12 8L8 14L4 8Z"/></svg>
+      </div>
+      <span class="topbar-title">PRD + Prototype</span>
+    </div>
+    <div class="topbar-center">
+      <div class="url-bar">
+        <span class="url-prefix">Proto</span>
+        <input class="url-input" id="urlInput" placeholder="/openclaw-管理中心/index.html" />
+        <button class="url-go" onclick="loadProto()">加载</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="anno-toggle" id="annoToggle" onclick="toggleAnnotation()">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 14l3-1 8-8-2-2-8 8z"/><path d="M10 4l2 2"/></svg>
+        评论 <span class="anno-count" id="annoCount"></span>
+      </button>
+      <div class="sync-dot-wrap">
+        <div class="sync-dot" id="syncDot"></div>
+        <span id="syncLabel">就绪</span>
+      </div>
+      <select class="viewport-select" id="vpSelect" onchange="setDesignWidth(+this.value)">
+        <option value="1440">1440px</option>
+        <option value="1280">1280px</option>
+        <option value="1024">1024px</option>
+        <option value="0">适应宽度</option>
+      </select>
+      <span class="ratio-label" id="ratioLabel" style="display:none">65:35</span>
+      <div class="chip-group">
+        <button class="chip active" onclick="setMode('split',this)">分屏</button>
+        <button class="chip" onclick="setMode('proto',this)">原型</button>
+        <button class="chip" onclick="setMode('prd',this)">PRD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split -->
+  <div class="split" id="split">
+
+    <!-- Left: Prototype -->
+    <div class="pane-proto" id="paneProto">
+      <div class="pane-bar">
+        <span class="pane-bar-label">Prototype</span>
+        <span class="state-badge" id="badge">-</span>
+      </div>
+      <div class="proto-viewport" id="viewport">
+        <div class="proto-placeholder" id="placeholder">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/>
+            <circle cx="6.5" cy="6" r=".7" fill="currentColor"/>
+            <circle cx="9" cy="6" r=".7" fill="currentColor"/>
+          </svg>
+          <h3>加载原型 HTML</h3>
+          <p>顶部地址栏输入路径，点击"加载"<br><br>
+          <code>cd ~/mininglamp && python3 -m http.server 3000</code><br><br>
+          然后访问<br>
+          <code>localhost:3000/视频生成MCP接入/prd-prototype-demo.html</code></p>
+        </div>
+        <div class="iframe-scaler" id="scaler">
+          <iframe id="frame" style="display:none"></iframe>
+        </div>
+        <div class="pin-layer" id="pinLayer"></div>
+        <div class="anno-overlay" id="annoOverlay">
+          <div class="select-rect" id="selectRect"></div>
+        </div>
+        <div class="comment-input-popover" id="commentPopover">
+          <div class="cip-header" id="cipSelector"></div>
+          <textarea id="cipText" placeholder="输入你的评论..."></textarea>
+          <div class="cip-actions">
+            <button class="cip-btn cip-btn-ghost" onclick="closePopover()">取消</button>
+            <button class="cip-btn cip-btn-primary" onclick="submitComment()">添加</button>
+          </div>
+        </div>
+        <div class="sync-flash from-prd" id="flashPrd"></div>
+        <div class="sync-flash from-proto" id="flashProto"></div>
+      </div>
+    </div>
+
+    <div class="divider" id="divider"></div>
+
+    <!-- Right: PRD -->
+    <div class="pane-prd" id="panePrd">
+      <div class="pane-bar">
+        <span class="pane-bar-label">PRD Document</span>
+        <span style="font-size:10px;color:var(--gray-600)">__PRD_VERSION__</span>
+      </div>
+      <div class="prd-scroll" id="prdScroll">
+
+        <!-- __PRD_CONTENT__ -->
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav Dots -->
+  <div class="nav-dots" id="navDots">
+    <!-- __NAV_DOTS__ -->
+  </div>
+
+  <!-- Comment Panel -->
+  <div class="comment-panel" id="commentPanel">
+    <div class="cp-header">
+      <span class="cp-title">评审意见</span>
+      <div class="cp-actions">
+        <button class="cp-btn" onclick="exportComments()" style="border-color:var(--primary);color:var(--primary)">复制全部</button>
+        <button class="cp-btn cp-btn-danger" onclick="clearComments()">清空</button>
+        <button class="cp-btn" onclick="togglePanel()">关闭</button>
+      </div>
+    </div>
+    <div class="cp-list" id="cpList">
+      <div class="cp-empty" id="cpEmpty">
+        点击顶部「评论」按钮进入评论模式<br>然后点击原型中任意元素添加意见
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ========================================
+    // CONFIG: Section → iframe DOM mapping
+    // ========================================
+    // This is the key: each PRD section maps to
+    // a CSS selector + action inside the iframe.
+    // When a PRD section is scrolled into view,
+    // the viewer clicks/scrolls the mapped element.
+
+    const SECTION_MAP = {
+      /* __SECTION_MAP__ */
+    };
+
+    const SECTION_LABELS = {
+      /* __SECTION_LABELS__ */
+    };
+
+    // ========================================
+    // State
+    // ========================================
+    let currentSection = 'overview';
+    let isSyncing = false;
+    let designWidth = 1440;       // render iframe at this width
+    let protoLoaded = false;
+    let reverseListenersSet = false;
+
+    // DOM refs
+    const frame     = document.getElementById('frame');
+    const scaler    = document.getElementById('scaler');
+    const viewport  = document.getElementById('viewport');
+    const prdScroll = document.getElementById('prdScroll');
+    const badge     = document.getElementById('badge');
+
+    // ========================================
+    // 1. Load Prototype
+    // ========================================
+    function loadProto(url) {
+      const input = document.getElementById('urlInput');
+      const src = url || input.value.trim();
+      if (!src) return;
+
+      input.value = src;
+      frame.style.display = 'block';
+      document.getElementById('placeholder').classList.add('hidden');
+
+      frame.src = src;
+      protoLoaded = true;
+      reverseListenersSet = false;
+
+      document.getElementById('syncLabel').textContent = '加载中';
+      document.getElementById('syncDot').style.background = 'var(--warning)';
+
+      frame.onload = () => {
+        document.getElementById('syncLabel').textContent = '已同步';
+        document.getElementById('syncDot').style.background = 'var(--success)';
+        rescaleFrame();
+        injectSyncBridge();
+      };
+    }
+
+    // URL params
+    (() => {
+      const p = new URLSearchParams(location.search).get('proto');
+      if (p) {
+        document.getElementById('urlInput').value = p;
+        setTimeout(() => loadProto(p), 100);
+      }
+    })();
+
+    document.getElementById('urlInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') loadProto();
+    });
+
+    // ========================================
+    // 2. Iframe Scaling (solve layout issue)
+    // ========================================
+    // Renders iframe at `designWidth` px wide,
+    // then CSS-scales it to fit the pane.
+
+    function rescaleFrame() {
+      if (!protoLoaded) return;
+
+      const paneW = viewport.clientWidth;
+      const paneH = viewport.clientHeight;
+
+      if (designWidth === 0) {
+        // "适应宽度" mode: no scaling
+        scaler.style.width = paneW + 'px';
+        scaler.style.height = paneH + 'px';
+        scaler.style.transform = 'none';
+        frame.style.width = '100%';
+        frame.style.height = '100%';
+        return;
+      }
+
+      const scale = paneW / designWidth;
+      const scaledH = paneH / scale;
+
+      scaler.style.width = designWidth + 'px';
+      scaler.style.height = scaledH + 'px';
+      scaler.style.transform = `scale(${scale})`;
+
+      frame.style.width = designWidth + 'px';
+      frame.style.height = scaledH + 'px';
+    }
+
+    function setDesignWidth(w) {
+      designWidth = w;
+      rescaleFrame();
+    }
+
+    window.addEventListener('resize', rescaleFrame);
+
+    // Re-scale on divider drag too (called from drag handler)
+
+    // ========================================
+    // 3. Inject Sync Bridge into iframe
+    // ========================================
+    // Since same-origin, we can access iframe DOM.
+    // We inject click listeners on mapped selectors
+    // for reverse-sync (proto → PRD).
+
+    function injectSyncBridge() {
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        if (!doc) return;
+
+        // Reverse sync: listen for clicks on mapped elements
+        Object.entries(SECTION_MAP).forEach(([section, mapping]) => {
+          if (mapping.click) {
+            const el = doc.querySelector(mapping.click);
+            if (el) {
+              el.addEventListener('click', () => {
+                if (isSyncing) return;
+                syncFromProto(section);
+              });
+            }
+          }
+        });
+
+        reverseListenersSet = true;
+        console.log('[Viewer] Sync bridge injected, reverse listeners set.');
+      } catch (e) {
+        console.warn('[Viewer] Cannot inject sync bridge (cross-origin?):', e.message);
+        document.getElementById('syncLabel').textContent = '仅单向';
+      }
+    }
+
+    // ========================================
+    // 4. PRD → Prototype Sync
+    // ========================================
+    const observer = new IntersectionObserver(entries => {
+      if (isSyncing) return;
+      entries.forEach(entry => {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.3) {
+          const sec = entry.target.dataset.section;
+          if (sec && sec !== currentSection) {
+            currentSection = sec;
+            syncToProto(sec);
+            updateUI(sec);
+          }
+        }
+      });
+    }, {
+      root: prdScroll,
+      threshold: [0.3, 0.5],
+      rootMargin: '-10% 0px -40% 0px'
+    });
+
+    document.querySelectorAll('.prd-section').forEach(s => observer.observe(s));
+
+    function syncToProto(section) {
+      if (!protoLoaded) return;
+
+      const mapping = SECTION_MAP[section];
+      if (!mapping) return;
+
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        if (!doc) return;
+
+        if (mapping.click) {
+          const el = doc.querySelector(mapping.click);
+          if (el) {
+            el.click();
+            flash('flashPrd');
+          }
+        }
+
+        if (mapping.scroll) {
+          const el = doc.querySelector(mapping.scroll);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            flash('flashPrd');
+          }
+        }
+      } catch (e) {
+        // Cross-origin fallback: try postMessage
+        try {
+          frame.contentWindow.postMessage({
+            type: 'prd-viewer:navigate',
+            section
+          }, '*');
+        } catch (e2) {}
+      }
+    }
+
+    // ========================================
+    // 5. Prototype → PRD Sync
+    // ========================================
+    function syncFromProto(section) {
+      if (section === currentSection) return;
+
+      isSyncing = true;
+      currentSection = section;
+
+      const prdSec = document.querySelector(`.prd-section[data-section="${section}"]`);
+      if (prdSec) {
+        prdSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      updateUI(section);
+      flash('flashProto');
+
+      setTimeout(() => { isSyncing = false; }, 800);
+    }
+
+    // Also listen for postMessage from iframe
+    window.addEventListener('message', e => {
+      if (e.data?.type === 'proto-viewer:navigate') {
+        syncFromProto(e.data.section);
+      }
+    });
+
+    // ========================================
+    // 6. Navigation
+    // ========================================
+    function navTo(section) {
+      isSyncing = true;
+      currentSection = section;
+
+      const prdSec = document.querySelector(`.prd-section[data-section="${section}"]`);
+      if (prdSec) prdSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      syncToProto(section);
+      updateUI(section);
+
+      setTimeout(() => { isSyncing = false; }, 800);
+    }
+
+    // ========================================
+    // 7. UI
+    // ========================================
+    function updateUI(section) {
+      badge.textContent = SECTION_LABELS[section] || section;
+
+      document.querySelectorAll('.nav-dot').forEach(d =>
+        d.classList.toggle('active', d.dataset.section === section)
+      );
+
+      document.querySelectorAll('.prd-section').forEach(s =>
+        s.classList.toggle('active', s.dataset.section === section)
+      );
+    }
+
+    function flash(id) {
+      const el = document.getElementById(id);
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 350);
+    }
+
+    // ========================================
+    // 8. Draggable Divider
+    // ========================================
+    const divider   = document.getElementById('divider');
+    const paneProto = document.getElementById('paneProto');
+    const splitEl   = document.getElementById('split');
+    const ratioLbl  = document.getElementById('ratioLabel');
+    let dragging = false;
+
+    divider.addEventListener('mousedown', e => {
+      dragging = true;
+      divider.classList.add('dragging');
+      document.body.classList.add('dragging');
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const rect = splitEl.getBoundingClientRect();
+      let pct = ((e.clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(25, Math.min(80, pct));
+      paneProto.style.width = pct + '%';
+      ratioLbl.textContent = Math.round(pct) + ':' + Math.round(100 - pct);
+      rescaleFrame();
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (dragging) {
+        dragging = false;
+        divider.classList.remove('dragging');
+        document.body.classList.remove('dragging');
+      }
+    });
+
+    // ========================================
+    // 9. View Mode
+    // ========================================
+    function setMode(mode, btn) {
+      const proto = document.getElementById('paneProto');
+      const prd   = document.getElementById('panePrd');
+      const div   = document.getElementById('divider');
+      const dots  = document.getElementById('navDots');
+
+      document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (mode === 'split') {
+        proto.style.display = 'flex';
+        proto.style.width = '';
+        prd.style.display = 'flex';
+        div.style.display = 'block';
+        dots.style.display = 'flex';
+        const w = ratioLbl.textContent.split(':')[0].trim();
+        proto.style.width = w + '%';
+      } else if (mode === 'proto') {
+        proto.style.display = 'flex';
+        proto.style.width = '100%';
+        prd.style.display = 'none';
+        div.style.display = 'none';
+        dots.style.display = 'none';
+      } else {
+        proto.style.display = 'none';
+        prd.style.display = 'flex';
+        div.style.display = 'none';
+        dots.style.display = 'flex';
+      }
+
+      setTimeout(rescaleFrame, 50);
+    }
+
+    // Init
+    updateUI('overview');
+
+    // ========================================
+    // 10. ANNOTATION SYSTEM
+    // ========================================
+    let annotating = false;
+    let comments = [];
+    let pendingComment = null;
+    let panelOpen = false;
+    let nextId = 1;
+
+    // Drag-select state
+    let dragStart = null;  // {sx, sy} screen coords
+    let isDragSelecting = false;
+    const DRAG_THRESHOLD = 8; // px, below = click
+
+    // -- Toggle annotation mode --
+    function toggleAnnotation() {
+      annotating = !annotating;
+      document.body.classList.toggle('annotating', annotating);
+      document.getElementById('annoToggle').classList.toggle('active', annotating);
+
+      if (annotating) {
+        setupAnnotationOverlay();
+        setupPrdAnnotation();
+        if (comments.length > 0 && !panelOpen) togglePanel();
+      } else {
+        closePopover();
+        if (panelOpen) togglePanel();
+        teardownPrdAnnotation();
+      }
+    }
+
+    // -- Overlay: supports both click and drag-select --
+    function setupAnnotationOverlay() {
+      const overlay = document.getElementById('annoOverlay');
+      const rect = document.getElementById('selectRect');
+
+      overlay.onmousedown = (e) => {
+        if (!annotating || !protoLoaded) return;
+        dragStart = { sx: e.clientX, sy: e.clientY };
+        isDragSelecting = false;
+        rect.style.display = 'none';
+      };
+
+      overlay.onmousemove = (e) => {
+        if (!dragStart) return;
+        const dx = Math.abs(e.clientX - dragStart.sx);
+        const dy = Math.abs(e.clientY - dragStart.sy);
+
+        if (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD) {
+          isDragSelecting = true;
+          const vpRect = viewport.getBoundingClientRect();
+          const x1 = Math.min(dragStart.sx, e.clientX) - vpRect.left;
+          const y1 = Math.min(dragStart.sy, e.clientY) - vpRect.top;
+          const w = Math.abs(e.clientX - dragStart.sx);
+          const h = Math.abs(e.clientY - dragStart.sy);
+          rect.style.display = 'block';
+          rect.style.left = x1 + 'px';
+          rect.style.top = y1 + 'px';
+          rect.style.width = w + 'px';
+          rect.style.height = h + 'px';
+        }
+      };
+
+      overlay.onmouseup = (e) => {
+        if (!dragStart) return;
+
+        const vpRect = viewport.getBoundingClientRect();
+        const scale = designWidth === 0 ? 1 : viewport.clientWidth / designWidth;
+
+        if (isDragSelecting) {
+          // --- AREA SELECT ---
+          handleAreaSelect(e, vpRect, scale);
+        } else {
+          // --- POINT CLICK ---
+          handlePointClick(e, vpRect, scale);
+        }
+
+        dragStart = null;
+        isDragSelecting = false;
+        document.getElementById('selectRect').style.display = 'none';
+      };
+    }
+
+    // -- Point click: single element --
+    function handlePointClick(e, vpRect, scale) {
+      const clickX = e.clientX - vpRect.left;
+      const clickY = e.clientY - vpRect.top;
+      const iframeX = clickX / scale;
+      const iframeY = clickY / scale;
+
+      let selector = '', elHTML = '', elText = '';
+
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const el = doc.elementFromPoint(iframeX, iframeY);
+        if (el) {
+          selector = buildSelector(el);
+          elText = (el.textContent || '').trim().substring(0, 80);
+          elHTML = el.outerHTML;
+          if (elHTML.length > 300) elHTML = elHTML.substring(0, 300) + '...';
+          // Highlight
+          const orig = el.style.outline;
+          el.style.outline = '2px solid #EF4444';
+          setTimeout(() => { el.style.outline = orig; }, 1200);
+        }
+      } catch(err) {
+        selector = `(x:${Math.round(iframeX)}, y:${Math.round(iframeY)})`;
+      }
+
+      pendingComment = {
+        type: 'point',
+        x: iframeX, y: iframeY,
+        selector, elementHTML: elHTML, elementText: elText,
+        section: currentSection
+      };
+
+      showPopover(clickX, clickY, selector);
+    }
+
+    // -- Area select: rectangle region --
+    function handleAreaSelect(e, vpRect, scale) {
+      const x1 = (Math.min(dragStart.sx, e.clientX) - vpRect.left) / scale;
+      const y1 = (Math.min(dragStart.sy, e.clientY) - vpRect.top) / scale;
+      const x2 = (Math.max(dragStart.sx, e.clientX) - vpRect.left) / scale;
+      const y2 = (Math.max(dragStart.sy, e.clientY) - vpRect.top) / scale;
+
+      const elements = new Set();
+      let elHTML = '';
+      let isEmptyArea = false;
+
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const step = 20;
+        for (let px = x1 + 5; px < x2; px += step) {
+          for (let py = y1 + 5; py < y2; py += step) {
+            const el = doc.elementFromPoint(px, py);
+            if (el && !elements.has(el)) {
+              elements.add(el);
+            }
+          }
+        }
+
+        if (elements.size > 0) {
+          const elArr = Array.from(elements);
+          let ancestor = findCommonAncestor(elArr);
+
+          // Detect generic/empty area: if ancestor is body, html, or a top-level wrapper
+          const genericTags = ['body', 'html'];
+          const isGeneric = ancestor && (
+            genericTags.includes(ancestor.tagName.toLowerCase()) ||
+            ancestor === doc.body ||
+            ancestor === doc.documentElement ||
+            // Also check: all sampled elements are the same (meaning we hit one big empty container)
+            elements.size <= 2
+          );
+
+          if (isGeneric) {
+            isEmptyArea = true;
+            // Try to find the most specific single element instead
+            const firstReal = elArr.find(el =>
+              el.tagName.toLowerCase() !== 'body' &&
+              el.tagName.toLowerCase() !== 'html'
+            );
+            if (firstReal && firstReal !== ancestor) {
+              ancestor = firstReal;
+            }
+          }
+
+          if (ancestor) {
+            const sel = buildSelector(ancestor);
+            elHTML = ancestor.outerHTML;
+            if (elHTML.length > 500) elHTML = elHTML.substring(0, 500) + '...';
+            const orig = ancestor.style.outline;
+            ancestor.style.outline = '2px solid #EF4444';
+            setTimeout(() => { ancestor.style.outline = orig; }, 1200);
+
+            var selectorStr = sel;
+          }
+        }
+      } catch(err) {}
+
+      if (!selectorStr) {
+        selectorStr = `区域(${Math.round(x1)},${Math.round(y1)} → ${Math.round(x2)},${Math.round(y2)})`;
+        isEmptyArea = true;
+      }
+
+      const w = x2 - x1, h = y2 - y1;
+
+      pendingComment = {
+        type: 'area',
+        x: x1, y: y1, w, h,
+        selector: selectorStr,
+        elementHTML: isEmptyArea ? '' : elHTML,
+        elementText: '',
+        section: currentSection,
+        isEmptyArea
+      };
+
+      const popX = (Math.max(dragStart.sx, e.clientX) - vpRect.left) + 8;
+      const popY = (Math.min(dragStart.sy, e.clientY) - vpRect.top);
+      const displayLabel = isEmptyArea
+        ? `空白区域 (${Math.round(w)}x${Math.round(h)}px)\n此处没有具体组件`
+        : selectorStr;
+      showPopover(popX, popY, displayLabel);
+    }
+
+    // -- Find common ancestor of multiple elements --
+    function findCommonAncestor(elements) {
+      if (elements.length === 0) return null;
+      if (elements.length === 1) return elements[0];
+
+      let ancestor = elements[0];
+      for (let i = 1; i < elements.length; i++) {
+        ancestor = getCommonParent(ancestor, elements[i]);
+        if (!ancestor) break;
+      }
+      return ancestor;
+    }
+
+    function getCommonParent(a, b) {
+      const parents = new Set();
+      let node = a;
+      while (node) { parents.add(node); node = node.parentElement; }
+      node = b;
+      while (node) {
+        if (parents.has(node)) return node;
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    // -- Build unique CSS selector for an element --
+    function buildSelector(el) {
+      const parts = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node.tagName !== 'HTML') {
+        let seg = node.tagName.toLowerCase();
+
+        if (node.id) {
+          seg = '#' + node.id;
+          parts.unshift(seg);
+          break;
+        }
+
+        // Add meaningful classes (skip generated/state classes)
+        if (node.className && typeof node.className === 'string') {
+          const cls = node.className.trim().split(/\s+/)
+            .filter(c => c && !c.startsWith('is-') && c.length < 30)
+            .slice(0, 2);
+          if (cls.length) seg += '.' + cls.join('.');
+        }
+
+        // Add data attributes for clarity
+        for (const attr of node.attributes) {
+          if (attr.name.startsWith('data-') && attr.value.length < 20) {
+            seg += `[${attr.name}="${attr.value}"]`;
+            break;
+          }
+        }
+
+        // nth-of-type if ambiguous
+        const parent = node.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter(c => c.tagName === node.tagName);
+          if (siblings.length > 1) {
+            const idx = siblings.indexOf(node) + 1;
+            seg += `:nth-of-type(${idx})`;
+          }
+        }
+
+        parts.unshift(seg);
+        node = node.parentElement;
+      }
+      return parts.join(' > ');
+    }
+
+    // -- Show comment input popover --
+    function showPopover(x, y, selector) {
+      const pop = document.getElementById('commentPopover');
+      const cipSel = document.getElementById('cipSelector');
+      const textarea = document.getElementById('cipText');
+
+      cipSel.textContent = selector;
+      textarea.value = '';
+
+      // Position near click, but keep in viewport
+      const vpRect = viewport.getBoundingClientRect();
+      let left = x + 12;
+      let top = y - 20;
+      if (left + 280 > vpRect.width) left = x - 292;
+      if (top + 160 > vpRect.height) top = vpRect.height - 170;
+      if (top < 0) top = 8;
+
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+      pop.classList.add('show');
+
+      setTimeout(() => textarea.focus(), 50);
+
+      // Submit on Cmd+Enter
+      textarea.onkeydown = (e) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          submitComment();
+        }
+      };
+    }
+
+    function closePopover() {
+      document.getElementById('commentPopover').classList.remove('show');
+      pendingComment = null;
+    }
+
+    // -- Submit comment --
+    function submitComment() {
+      const text = document.getElementById('cipText').value.trim();
+      if (!text || !pendingComment) return;
+
+      const comment = {
+        id: nextId++,
+        ...pendingComment,
+        text
+      };
+
+      comments.push(comment);
+      closePopover();
+      renderPins();
+      renderCommentList();
+      updateAnnoCount();
+
+      if (!panelOpen) togglePanel();
+    }
+
+    // -- Render pins on prototype --
+    function renderPins() {
+      const layer = document.getElementById('pinLayer');
+      const scale = designWidth === 0 ? 1 : viewport.clientWidth / designWidth;
+
+      layer.style.width = (designWidth || viewport.clientWidth) + 'px';
+      layer.style.height = (viewport.clientHeight / scale) + 'px';
+      layer.style.transform = `scale(${scale})`;
+
+      layer.innerHTML = comments.map(c => {
+        if (c.type === 'area') {
+          return `<div class="pin-area" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px"
+                       onclick="focusComment(${c.id})" title="${c.text.substring(0,40)}">
+                    <span class="pin-area-num">${c.id}</span>
+                  </div>`;
+        }
+        return `<div class="pin" style="left:${c.x}px;top:${c.y}px"
+                     onclick="focusComment(${c.id})" title="${c.text.substring(0,40)}">
+                  <span>${c.id}</span>
+                </div>`;
+      }).join('');
+    }
+
+    // -- Render comment list in panel --
+    function renderCommentList() {
+      const list = document.getElementById('cpList');
+      const empty = document.getElementById('cpEmpty');
+
+      if (comments.length === 0) {
+        empty.style.display = 'block';
+        list.querySelectorAll('.cp-item').forEach(el => el.remove());
+        return;
+      }
+
+      empty.style.display = 'none';
+
+      // Rebuild list
+      const items = comments.map(c => {
+        let typeLabel = '';
+        let numClass = '';
+        if (c.type === 'prd') {
+          typeLabel = '<span style="font-size:9px;color:#2563EB;font-weight:600">PRD</span>';
+          numClass = 'prd-num';
+        } else if (c.isEmptyArea) {
+          typeLabel = '<span style="font-size:9px;color:var(--gray-500);font-weight:600">空白区域</span>';
+          numClass = 'empty-num';
+        } else if (c.type === 'area') {
+          typeLabel = '<span style="font-size:9px;color:var(--warning);font-weight:600">区域</span>';
+        }
+
+        const selectorDisplay = c.type === 'prd'
+          ? `PRD: ${escHtml(c.prdSectionLabel || '')}` : escHtml(c.selector);
+
+        return `<div class="cp-item" data-cid="${c.id}" onclick="focusComment(${c.id})">
+          <div class="cp-item-head">
+            <span class="cp-item-num ${numClass}">${c.id}</span>
+            ${typeLabel}
+            <span style="flex:1"></span>
+            <button class="cp-item-btn" onclick="event.stopPropagation();copySingle(${c.id})" title="复制这条">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M5 11H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+            <button class="cp-item-btn del" onclick="event.stopPropagation();deleteComment(${c.id})" title="删除">x</button>
+          </div>
+          <div class="cp-item-selector">${selectorDisplay}</div>
+          ${c.type === 'prd' && c.prdQuote ? `<div style="font-size:11px;color:var(--gray-600);font-style:italic;margin-bottom:4px;line-height:1.4">"${escHtml(c.prdQuote)}"</div>` : ''}
+          <div class="cp-item-text">${escHtml(c.text)}</div>
+        </div>`;
+      }).join('');
+
+      // Keep empty div, replace rest
+      list.innerHTML = `<div class="cp-empty" id="cpEmpty" style="display:none">
+        点击顶部「评论」按钮进入评论模式<br>然后点击原型中任意元素添加意见
+      </div>` + items;
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // -- Focus a specific comment --
+    function focusComment(id) {
+      // Highlight in list
+      document.querySelectorAll('.cp-item').forEach(el => {
+        el.classList.toggle('cp-active', +el.dataset.cid === id);
+      });
+
+      // Highlight pin
+      document.querySelectorAll('.pin').forEach(p => p.classList.remove('active-pin'));
+      const pinEls = document.querySelectorAll('.pin');
+      const idx = comments.findIndex(c => c.id === id);
+      if (idx >= 0 && pinEls[idx]) pinEls[idx].classList.add('active-pin');
+
+      // Try to highlight element in iframe
+      const comment = comments.find(c => c.id === id);
+      if (comment) {
+        try {
+          const doc = frame.contentDocument;
+          const el = doc.querySelector(comment.selector);
+          if (el) {
+            const orig = el.style.outline;
+            el.style.outline = '3px solid #6366F1';
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => { el.style.outline = orig; }, 2000);
+          }
+        } catch(e) {}
+      }
+    }
+
+    // -- Delete comment --
+    function deleteComment(id) {
+      comments = comments.filter(c => c.id !== id);
+      renderPins();
+      renderCommentList();
+      updateAnnoCount();
+    }
+
+    // -- Clear all --
+    function clearComments() {
+      if (comments.length && !confirm('确定清空所有评论？')) return;
+      comments = [];
+      nextId = 1;
+      renderPins();
+      renderCommentList();
+      updateAnnoCount();
+    }
+
+    // -- Toggle panel --
+    function togglePanel() {
+      panelOpen = !panelOpen;
+      document.getElementById('commentPanel').classList.toggle('open', panelOpen);
+    }
+
+    // -- Update badge count --
+    function updateAnnoCount() {
+      const el = document.getElementById('annoCount');
+      el.textContent = comments.length > 0 ? comments.length : '';
+    }
+
+    // -- Gather PRD section text for a given section key --
+    function getPrdSectionText(sectionKey) {
+      const el = document.querySelector(`.prd-section[data-section="${sectionKey}"]`);
+      if (!el) return '';
+      return el.innerText.trim().substring(0, 500);
+    }
+
+    // -- Export to clipboard (structured markdown for AI) --
+    function exportComments() {
+      if (comments.length === 0) {
+        showToast('没有评论可导出');
+        return;
+      }
+
+      const protoUrl = document.getElementById('urlInput').value || '(未指定)';
+      const now = new Date().toLocaleString('zh-CN');
+
+      let md = `# 原型评审意见\n\n`;
+      md += `> **原型文件**: ${protoUrl}\n`;
+      md += `> **评审时间**: ${now}\n`;
+      md += `> **意见总数**: ${comments.length}\n\n`;
+      md += `---\n\n`;
+
+      comments.forEach(c => {
+        const typeTag = c.type === 'area' ? ' [区域选择]' : '';
+        md += `## 意见 #${c.id}${typeTag}\n\n`;
+        md += `- **CSS选择器**: \`${c.selector}\`\n`;
+        if (c.type === 'area') {
+          md += `- **选区坐标**: (${Math.round(c.x)}, ${Math.round(c.y)}) → (${Math.round(c.x+c.w)}, ${Math.round(c.y+c.h)})\n`;
+        }
+        if (c.elementText) {
+          md += `- **元素文本**: "${c.elementText}"\n`;
+        }
+        if (c.elementHTML) {
+          md += `- **元素HTML**:\n\`\`\`html\n${c.elementHTML}\n\`\`\`\n`;
+        }
+        if (c.section && SECTION_LABELS[c.section]) {
+          md += `- **对应PRD章节**: ${SECTION_LABELS[c.section]}\n`;
+          md += `- **PRD原文摘要**:\n> ${getPrdSectionText(c.section).substring(0, 200).replace(/\n/g, '\n> ')}\n`;
+        }
+        md += `- **评审意见**: ${c.text}\n`;
+        md += `\n---\n\n`;
+      });
+
+      md += `## 修改要求\n\n`;
+      md += `请根据以上评审意见，**同时修改两个文件**：\n\n`;
+      md += `1. **原型 HTML** (${protoUrl})\n`;
+      md += `   - 根据 CSS 选择器定位元素，按意见修改样式、布局或交互\n`;
+      md += `   - 区域选择的意见可能涉及多个元素，需整体调整\n\n`;
+      md += `2. **PRD 文档**\n`;
+      md += `   - 如果意见涉及功能逻辑变更，同步更新 PRD 中对应章节的描述\n`;
+      md += `   - 如果意见仅涉及视觉样式，PRD 不需要改动\n`;
+      md += `   - 保持 PRD 与原型的一致性\n`;
+
+      navigator.clipboard.writeText(md).then(() => {
+        showToast('已复制到剪贴板 - 包含原型+PRD修改指令');
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制到剪贴板');
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // ========================================
+    // 11. PRD ANNOTATION
+    // ========================================
+    let prdClickHandler = null;
+
+    function setupPrdAnnotation() {
+      const scroll = document.getElementById('prdScroll');
+
+      prdClickHandler = (e) => {
+        if (!annotating) return;
+
+        // Find the nearest meaningful block element
+        let target = e.target;
+        const blockTags = ['P','LI','TD','TH','H2','H3','DIV','UL','OL','BLOCKQUOTE'];
+        while (target && target !== scroll) {
+          if (blockTags.includes(target.tagName)) break;
+          target = target.parentElement;
+        }
+        if (!target || target === scroll) return;
+
+        // Which PRD section?
+        const section = target.closest('.prd-section');
+        const sectionKey = section ? section.dataset.section : '';
+        const sectionLabel = SECTION_LABELS[sectionKey] || sectionKey;
+
+        // Capture text
+        const quote = (target.textContent || '').trim().substring(0, 120);
+
+        // Highlight the element
+        target.classList.add('prd-highlighted');
+
+        // Store pending
+        pendingComment = {
+          type: 'prd',
+          section: sectionKey,
+          prdSectionLabel: sectionLabel,
+          prdQuote: quote,
+          prdElement: target,
+          selector: '',
+          elementHTML: '',
+          elementText: ''
+        };
+
+        // Show popover near click
+        const scrollRect = scroll.getBoundingClientRect();
+        const protoPane = document.getElementById('paneProto');
+        // Position popover in the PRD pane area
+        const popX = e.clientX - protoPane.getBoundingClientRect().right + 50;
+        const popY = e.clientY - viewport.getBoundingClientRect().top;
+
+        // Use a simpler approach: show popover anchored to viewport
+        const pop = document.getElementById('commentPopover');
+        const cipSel = document.getElementById('cipSelector');
+        const textarea = document.getElementById('cipText');
+
+        cipSel.textContent = `PRD: ${sectionLabel} — "${quote.substring(0, 60)}..."`;
+        textarea.value = '';
+
+        // Position inside the proto viewport (we'll offset it)
+        const vpRect = viewport.getBoundingClientRect();
+        pop.style.left = (vpRect.width - 300) + 'px';
+        pop.style.top = '40px';
+        pop.classList.add('show');
+        setTimeout(() => textarea.focus(), 50);
+
+        textarea.onkeydown = (ev) => {
+          if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) submitComment();
+        };
+      };
+
+      scroll.addEventListener('click', prdClickHandler);
+    }
+
+    function teardownPrdAnnotation() {
+      if (prdClickHandler) {
+        document.getElementById('prdScroll').removeEventListener('click', prdClickHandler);
+        prdClickHandler = null;
+      }
+    }
+
+    // -- Override submitComment to handle PRD type --
+    const origSubmitComment = submitComment;
+    submitComment = function() {
+      const text = document.getElementById('cipText').value.trim();
+      if (!text || !pendingComment) return;
+
+      const comment = { id: nextId++, ...pendingComment, text };
+      comments.push(comment);
+      closePopover();
+      renderPins();
+      renderPrdMarkers();
+      renderCommentList();
+      updateAnnoCount();
+
+      if (!panelOpen) togglePanel();
+    };
+
+    // -- Render PRD markers --
+    function renderPrdMarkers() {
+      // Remove old markers
+      document.querySelectorAll('.prd-anno-mark, .prd-highlighted').forEach(el => {
+        if (el.classList.contains('prd-highlighted')) el.classList.remove('prd-highlighted');
+        if (el.classList.contains('prd-anno-mark')) el.remove();
+      });
+
+      comments.filter(c => c.type === 'prd').forEach(c => {
+        if (c.prdElement && c.prdElement.isConnected) {
+          c.prdElement.classList.add('prd-highlighted');
+        }
+      });
+    }
+
+    // -- Override focusComment to handle PRD type --
+    const origFocusComment = focusComment;
+    focusComment = function(id) {
+      // Highlight in list
+      document.querySelectorAll('.cp-item').forEach(el => {
+        el.classList.toggle('cp-active', +el.dataset.cid === id);
+      });
+
+      const comment = comments.find(c => c.id === id);
+      if (!comment) return;
+
+      if (comment.type === 'prd') {
+        // Scroll PRD to the element
+        if (comment.prdElement && comment.prdElement.isConnected) {
+          comment.prdElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          comment.prdElement.style.transition = 'background .2s';
+          comment.prdElement.style.background = 'rgba(37, 99, 235, 0.15)';
+          setTimeout(() => { comment.prdElement.style.background = ''; }, 2000);
+        }
+      } else {
+        // Prototype comment - highlight pin and element
+        document.querySelectorAll('.pin, .pin-area').forEach(p => p.classList.remove('active-pin'));
+        const pinEls = document.getElementById('pinLayer').children;
+        const protoComments = comments.filter(c => c.type !== 'prd');
+        const idx = protoComments.findIndex(c => c.id === id);
+        if (idx >= 0 && pinEls[idx]) pinEls[idx].classList.add('active-pin');
+
+        try {
+          const doc = frame.contentDocument;
+          if (doc && comment.selector) {
+            const el = doc.querySelector(comment.selector);
+            if (el) {
+              const orig = el.style.outline;
+              el.style.outline = '3px solid #6366F1';
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              setTimeout(() => { el.style.outline = orig; }, 2000);
+            }
+          }
+        } catch(e) {}
+      }
+    };
+
+    // -- Override deleteComment to clean PRD markers --
+    const origDeleteComment = deleteComment;
+    deleteComment = function(id) {
+      const c = comments.find(c => c.id === id);
+      if (c && c.type === 'prd' && c.prdElement) {
+        c.prdElement.classList.remove('prd-highlighted');
+      }
+      comments = comments.filter(c => c.id !== id);
+      renderPins();
+      renderPrdMarkers();
+      renderCommentList();
+      updateAnnoCount();
+    };
+
+    // -- Override clearComments to clean PRD markers --
+    const origClearComments = clearComments;
+    clearComments = function() {
+      if (comments.length && !confirm('确定清空所有评论？')) return;
+      document.querySelectorAll('.prd-highlighted').forEach(el =>
+        el.classList.remove('prd-highlighted')
+      );
+      comments = [];
+      nextId = 1;
+      renderPins();
+      renderPrdMarkers();
+      renderCommentList();
+      updateAnnoCount();
+      // Exit annotation mode & close panel
+      if (panelOpen) togglePanel();
+      if (annotating) {
+        annotating = false;
+        document.body.classList.remove('annotating');
+        document.getElementById('annoToggle').classList.remove('active');
+        teardownPrdAnnotation();
+      }
+    };
+
+    // -- Override renderPins to only render proto comments --
+    const origRenderPins = renderPins;
+    renderPins = function() {
+      const layer = document.getElementById('pinLayer');
+      const scale = designWidth === 0 ? 1 : viewport.clientWidth / designWidth;
+
+      layer.style.width = (designWidth || viewport.clientWidth) + 'px';
+      layer.style.height = (viewport.clientHeight / scale) + 'px';
+      layer.style.transform = `scale(${scale})`;
+
+      const protoComments = comments.filter(c => c.type !== 'prd');
+      layer.innerHTML = protoComments.map(c => {
+        if (c.type === 'area') {
+          const borderColor = c.isEmptyArea ? 'var(--gray-500)' : 'var(--danger)';
+          const bgColor = c.isEmptyArea ? 'rgba(156,163,175,0.08)' : 'rgba(239,68,68,0.06)';
+          const numBg = c.isEmptyArea ? 'var(--gray-600)' : 'var(--danger)';
+          return `<div class="pin-area" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;border-color:${borderColor};background:${bgColor}"
+                       onclick="focusComment(${c.id})">
+                    <span class="pin-area-num" style="background:${numBg}">${c.id}</span>
+                  </div>`;
+        }
+        return `<div class="pin" style="left:${c.x}px;top:${c.y}px"
+                     onclick="focusComment(${c.id})">
+                  <span>${c.id}</span>
+                </div>`;
+      }).join('');
+    };
+
+    // -- Update export to include PRD comments --
+    const origExportComments = exportComments;
+    exportComments = function() {
+      if (comments.length === 0) {
+        showToast('没有评论可导出');
+        return;
+      }
+      const md = buildExportMarkdown();
+      navigator.clipboard.writeText(md).then(() => {
+        showToast(`已复制 ${comments.length} 条意见到剪贴板`);
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制到剪贴板');
+      });
+    };
+
+    // -- Copy single comment --
+    function copySingle(id) {
+      const c = comments.find(c => c.id === id);
+      if (!c) return;
+
+      let md = '';
+      if (c.type === 'prd') {
+        md += `**PRD 意见** — ${c.prdSectionLabel}\n`;
+        if (c.prdQuote) md += `> ${c.prdQuote}\n\n`;
+        md += `意见: ${c.text}\n`;
+      } else {
+        const tag = c.isEmptyArea ? '(空白区域)' : '';
+        md += `**原型意见** ${tag}\n`;
+        if (!c.isEmptyArea && c.selector) md += `选择器: \`${c.selector}\`\n`;
+        if (c.elementText) md += `元素文本: "${c.elementText}"\n`;
+        if (c.elementHTML) md += `\`\`\`html\n${c.elementHTML}\n\`\`\`\n`;
+        md += `意见: ${c.text}\n`;
+      }
+
+      navigator.clipboard.writeText(md).then(() => {
+        showToast(`已复制意见 #${c.id}`);
+      });
+    }
+
+    // -- Build export markdown (for copy all) --
+    function buildExportMarkdown() {
+      const protoUrl = document.getElementById('urlInput').value || '(未指定)';
+      const now = new Date().toLocaleString('zh-CN');
+      const protoComments = comments.filter(c => c.type !== 'prd');
+      const prdComments = comments.filter(c => c.type === 'prd');
+
+      let md = `# 原型评审意见\n\n`;
+      md += `> **原型文件**: ${protoUrl}\n`;
+      md += `> **评审时间**: ${now}\n`;
+      md += `> **原型意见**: ${protoComments.length} 条 / **PRD意见**: ${prdComments.length} 条\n\n`;
+
+      if (protoComments.length) {
+        md += `---\n\n## 一、原型修改意见\n\n`;
+        protoComments.forEach(c => {
+          const tag = c.isEmptyArea ? ' [空白区域]' : c.type === 'area' ? ' [区域]' : '';
+          md += `### 意见 #${c.id}${tag}\n\n`;
+          if (c.isEmptyArea) {
+            md += `- **位置**: 空白区域，坐标 (${Math.round(c.x)}, ${Math.round(c.y)}) → (${Math.round(c.x+c.w)}, ${Math.round(c.y+c.h)})\n`;
+            md += `- **说明**: 此区域当前没有具体组件\n`;
+          } else {
+            md += `- **CSS选择器**: \`${c.selector}\`\n`;
+            if (c.type === 'area') {
+              md += `- **选区范围**: (${Math.round(c.x)}, ${Math.round(c.y)}) → (${Math.round(c.x+c.w)}, ${Math.round(c.y+c.h)})\n`;
+            }
+            if (c.elementText) md += `- **元素文本**: "${c.elementText}"\n`;
+            if (c.elementHTML) md += `- **元素HTML**:\n\`\`\`html\n${c.elementHTML}\n\`\`\`\n`;
+          }
+          if (c.section && SECTION_LABELS[c.section]) {
+            md += `- **对应PRD章节**: ${SECTION_LABELS[c.section]}\n`;
+          }
+          md += `- **评审意见**: ${c.text}\n\n`;
+        });
+      }
+
+      if (prdComments.length) {
+        md += `---\n\n## 二、PRD 修改意见\n\n`;
+        prdComments.forEach(c => {
+          md += `### 意见 #${c.id} [PRD]\n\n`;
+          md += `- **所在章节**: ${c.prdSectionLabel}\n`;
+          if (c.prdQuote) md += `- **原文摘录**: "${c.prdQuote}"\n`;
+          md += `- **修改意见**: ${c.text}\n\n`;
+        });
+      }
+
+      md += `---\n\n## 修改要求\n\n`;
+      md += `请根据以上评审意见，**同时修改以下文件**：\n\n`;
+      if (protoComments.length) {
+        md += `1. **原型 HTML** (${protoUrl})\n`;
+        md += `   - 根据 CSS 选择器定位元素，按意见修改\n`;
+        md += `   - 空白区域的意见可能需要新增组件\n\n`;
+      }
+      if (prdComments.length) {
+        md += `2. **PRD 文档**\n`;
+        md += `   - 根据章节和原文摘录定位，按意见修改\n\n`;
+      }
+      md += `3. **一致性检查**：原型与 PRD 保持同步\n`;
+
+      return md;
+    }
+
+    // -- Re-render pins on resize/rescale --
+    const origRescale = rescaleFrame;
+    rescaleFrame = function() {
+      origRescale();
+      renderPins();
+    };
+  </script>
+
+</body>
+</html>
